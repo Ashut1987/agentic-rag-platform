@@ -88,14 +88,9 @@ from normal `main` development.
 
 ## Initial repository bootstrap
 
-This checkout currently has no commit and no remote `main` branch. The
-`docs/github-branching-strategy` branch created for this work is therefore
-local and unborn: it has no commit to push, and GitHub cannot yet use it as a
-pull request source.
-
-Before normal pull requests can begin, the repository owner needs to review and
-commit the initial project snapshot on `main`, push it to GitHub, set `main` as
-the default branch, and configure the ruleset above. After that bootstrap,
-create task branches from `origin/main` and submit them as pull requests.
-Do not treat the current local branch as a substitute for initializing the
-default branch.
+The initial project snapshot has been pushed to `origin/main` as the repository's
+root commit. This creates the remote branch, but does not by itself guarantee
+that GitHub has selected it as the default or applied branch protection.
+Repository administrators should set `main` as the default branch and configure
+the ruleset above. For subsequent work, create task branches from the latest
+`origin/main` and submit them as pull requests.
