@@ -1,0 +1,20 @@
+# API and UI
+fastapi>=0.116,<1
+uvicorn[standard]>=0.34,<0.35
+httpx>=0.28,<0.29
+streamlit>=1.54,<2
+pydantic>=2.10,<3
+
+# Retrieval, graph orchestration, and model clients
+pinecone[grpc]>=5.4,<9
+langchain-core>=1.2.22,<2
+langgraph>=1.0.10,<2
+langchain-openai>=1.1.14,<2
+langchain-huggingface>=0.1,<2
+langchain-text-splitters>=1.1.2,<2
+
+# Local embeddings and document parsing
+sentence-transformers>=5.6,<7
+pypdf>=6.21.4,<7
+docx2txt>=0.8,<0.9
+python-dotenv>=1,<2

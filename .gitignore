@@ -1,0 +1,36 @@
+# Virtual Environment local files
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Heavy weights binary directory (DO NOT UPLOAD THESE TO GITHUB)
+models/
+*.gguf
+
+# Environment hidden key payloads
+.env
+.env.*
+!.env.example
+
+# System tracing blocks & caches
+.phoenix/
+phoenix.db
+.state/
+*.db
+*.sqlite
+*.sqlite3
+.idea/
+.vscode/
+
+# Private source documents and local exports
+data_source/
+exports/
