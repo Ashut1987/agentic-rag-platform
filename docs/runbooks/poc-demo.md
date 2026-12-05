@@ -42,6 +42,18 @@ Set `PINECONE_API_KEY` to your own key. For the Compose demo, set
 fallback applies only when this variable is absent). Keep the same model alias
 in `GENERATOR_MODEL` and `CRITIC_MODEL` unless the model server exposes distinct
 aliases. Configure `PINECONE_REGION` if using a region other than `us-east-1`.
+Do not leave the `127.0.0.1` value from `.env.example` when using Compose:
+inside the API container, that address points back to the API container rather
+than to a model server on Windows.
+
+`HF_TOKEN` is not used to access the LLM. The embedding model
+`all-MiniLM-L6-v2` is public, so Hugging Face can download it without a token;
+the unauthenticated-request warning is informational unless you hit Hub rate
+limits. The LLM is a separate service: this POC sends requests to the
+OpenAI-compatible endpoint configured by `LOCAL_MODEL_BASE_URL`, with
+`GENERATOR_MODEL` and `CRITIC_MODEL` selecting the served model alias. The
+default `LOCAL_MODEL_API_KEY` is a local placeholder, not a Hugging Face token.
+The GGUF LLM weights and model server are not bundled with this repository.
 
 Start the model server in a separate PowerShell window. Substitute the path to
 your permitted model file:
