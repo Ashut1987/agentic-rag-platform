@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,6 +26,10 @@ from agentic_rag_platform.domain.tasks import (
 )
 from agentic_rag_platform.ingestion.service import promote_staged_namespace
 from agentic_rag_platform.storage.active_namespace import ActiveNamespaceStore
+from agentic_rag_platform.storage.request_metrics import (
+    initialize_metrics_store,
+    read_dashboard_metrics,
+)
 
 
 class FakeIndex:
@@ -232,6 +237,21 @@ class RegistryTests(unittest.IsolatedAsyncioTestCase):
 
 
 class TaskApiTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.previous_database_path = os.environ.get("TELEMETRY_DB_FILE")
+        os.environ["TELEMETRY_DB_FILE"] = str(
+            Path(self.temporary_directory.name) / "metrics.sqlite3"
+        )
+        initialize_metrics_store()
+
+    def tearDown(self):
+        if self.previous_database_path is None:
+            os.environ.pop("TELEMETRY_DB_FILE", None)
+        else:
+            os.environ["TELEMETRY_DB_FILE"] = self.previous_database_path
+        self.temporary_directory.cleanup()
+
     async def test_task_endpoint_validates_and_returns_registered_result(self):
         class FakeRegistry:
             async def execute(self, request):
@@ -267,7 +287,10 @@ class TaskApiTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["result"]["answer"], "Supported response.")
+        self.assertRegex(response.headers["X-Request-ID"], r"^[a-f0-9]{32}$")
         self.assertEqual(invalid.status_code, 422)
+        dashboard = read_dashboard_metrics()
+        self.assertEqual(dashboard["summary"]["total_requests"], 2)
 
 
 class ActiveNamespaceTests(unittest.TestCase):
