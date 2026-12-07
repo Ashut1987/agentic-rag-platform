@@ -39,6 +39,12 @@ function Test-HttpEndpoint {
         return $true
     }
     catch {
+        # A 401/403 means the server is up but requires an API key (llama-server
+        # with --api-key); the unauthenticated probe must not wait forever.
+        $response = $_.Exception.Response
+        if ($response -and [int]$response.StatusCode -in @(401, 403)) {
+            return $true
+        }
         return $false
     }
 }
