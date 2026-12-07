@@ -73,9 +73,12 @@ old namespaces are not automatically deleted. The manifest file must be on
 storage shared by all API instances; use a transactional shared store instead
 before deploying multiple instances without shared local storage.
 
-Identical extracted document contents are deduplicated. Distinct content versions
-remain separate. Use exact source filters or curate `DATA_DIR` when document
-versions should not be mixed.
+Each supported source path is indexed separately by default so exact-source
+comparison works even when two files contain identical text. Set
+`INGEST_DEDUPLICATE_IDENTICAL_CONTENT=true` to keep only the first copy of
+identical extracted content. Distinct content versions remain separate. Use
+exact source filters or curate `DATA_DIR` when document versions should not be
+mixed.
 
 ## Run the application
 

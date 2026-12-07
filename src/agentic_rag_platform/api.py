@@ -10,7 +10,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .application.workflows import TaskExecutionError, build_task_registry
 from .domain.tasks import (
@@ -34,9 +34,22 @@ async def lifespan(application: FastAPI):
     initialize_metrics_store()
     graph = ProductionAgentGraph()
     application.state.agent_executor = graph.build_graph()
+    application.state.retrieval_executor = graph.build_retrieval_graph()
     application.state.agent_system = graph
-    application.state.task_registry = build_task_registry(graph, application.state.agent_executor)
-    application.state.request_timeout = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "120"))
+    application.state.task_registry = build_task_registry(
+        graph,
+        application.state.agent_executor,
+        application.state.retrieval_executor,
+    )
+    request_timeout = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "300"))
+    worst_case = graph.worst_case_llm_seconds()
+    if request_timeout < worst_case:
+        logger.warning(
+            "REQUEST_TIMEOUT_SECONDS=%.0fs is below the retrieval worst case of %.0fs.",
+            request_timeout,
+            worst_case,
+        )
+    application.state.request_timeout = request_timeout
     yield
 
 
@@ -65,6 +78,16 @@ app.add_middleware(
 TRACKED_ROUTES = {"/api/v1/query", "/api/v1/tasks"}
 
 
+async def _record_request_safely(*args) -> None:
+    try:
+        await run_in_threadpool(record_request, *args)
+    except Exception as error:
+        logger.warning(
+            "Request metrics could not be recorded (%s).",
+            type(error).__name__,
+        )
+
+
 @app.middleware("http")
 async def collect_request_metrics(request: Request, call_next):
     route = request.url.path
@@ -77,8 +100,7 @@ async def collect_request_metrics(request: Request, call_next):
     try:
         response = await call_next(request)
     except Exception:
-        await run_in_threadpool(
-            record_request,
+        await _record_request_safely(
             request_id,
             request.method,
             route,
@@ -91,8 +113,7 @@ async def collect_request_metrics(request: Request, call_next):
         )
         raise
 
-    await run_in_threadpool(
-        record_request,
+    await _record_request_safely(
         request_id,
         request.method,
         route,
@@ -108,6 +129,8 @@ async def collect_request_metrics(request: Request, call_next):
 
 
 class QueryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     query: str = Field(min_length=1, max_length=4000)
     document_type: Optional[Literal["txt", "pdf", "docx"]] = None
     source: Optional[str] = Field(default=None, max_length=512)
@@ -140,6 +163,8 @@ class QueryResponse(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     request_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     rating: Literal["up", "down"]
 
