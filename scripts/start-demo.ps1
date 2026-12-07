@@ -130,15 +130,21 @@ if (-not (Test-HttpEndpoint -Url $modelProbeUrl)) {
         $modelAlias = "local-model"
     }
 
+    $localModelApiKey = [string]$envValues["LOCAL_MODEL_API_KEY"]
+    if ([string]::IsNullOrWhiteSpace($localModelApiKey)) {
+        throw "LOCAL_MODEL_API_KEY must be set in .env to start llama-server securely."
+    }
+
     $statePath = Join-Path $repoRoot ".state"
     New-Item -ItemType Directory -Path $statePath -Force | Out-Null
     $stdoutLog = Join-Path $statePath "llama-server.stdout.log"
     $stderrLog = Join-Path $statePath "llama-server.stderr.log"
     $llamaArguments = @(
         "--model $(Quote-NativeArgument $ModelPath)"
-        "--host 0.0.0.0"
+        "--host 127.0.0.1"
         "--port $modelPort"
         "--alias $(Quote-NativeArgument $modelAlias)"
+        "--api-key $(Quote-NativeArgument $localModelApiKey)"
         "--ctx-size 2048"
         "--gpu-layers 0"
         "--threads 2"
