@@ -93,6 +93,10 @@ streamlit run src/agentic_rag_platform/ui.py
 
 FastAPI provides `/health`, `/ready`, and interactive docs at `/docs`.
 `/api/v1/query` remains available for existing chat clients.
+The Streamlit sidebar includes a **Monitoring** view for request volume,
+latency, errors, retrieval/citation counts, critic outcomes, and optional
+helpfulness ratings. Telemetry stores metadata only (not prompts or responses)
+and retains the latest 90 days in the Compose `corpus-state` volume.
 
 ## Typed task API
 
@@ -148,8 +152,9 @@ explicitly rather than being returned as successful results.
 
 The task endpoint executes requests synchronously with a configured timeout.
 Durable job storage, status/cancellation endpoints, human approval interrupts,
-distributed active-corpus state, tracing, authentication/tenant isolation, and
-production deployment controls remain future work. Retrieval quality also needs
+distributed active-corpus state, distributed tracing, authentication/tenant
+isolation, and production deployment controls remain future work. The monitoring
+critic rate is a proxy; retrieval quality still needs
 a reviewed question/evidence fixture before measuring Recall@k, MRR, or nDCG;
 the repository does not invent ground-truth labels. Before using real documents,
 review data retention, access control, and privacy requirements. Local data,

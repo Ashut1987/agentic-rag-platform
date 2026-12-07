@@ -51,8 +51,12 @@ class GraphState(TypedDict, total=False):
 
 
 def parse_critic_verdict(value: str) -> Dict[str, Any]:
+    candidate = value.strip()
+    fenced_json = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", candidate, re.DOTALL | re.IGNORECASE)
+    if fenced_json:
+        candidate = fenced_json.group(1).strip()
     try:
-        verdict = json.loads(value)
+        verdict = json.loads(candidate)
     except (TypeError, json.JSONDecodeError):
         return {
             "groundedness": False,
@@ -60,6 +64,13 @@ def parse_critic_verdict(value: str) -> Dict[str, Any]:
             "insufficient_evidence": True,
             "unsupported_claims": [],
         }
+
+    if (
+        isinstance(verdict, dict)
+        and type(verdict.get("insufficient_evidence")) is list
+        and not verdict["insufficient_evidence"]
+    ):
+        verdict["insufficient_evidence"] = False
 
     required_bools = ("groundedness", "relevance", "insufficient_evidence")
     if (
@@ -200,9 +211,13 @@ class ProductionAgentGraph:
             for chunk in state.get("reranked_documents", [])
         )
         prompt = PromptTemplate.from_template(
-            "Evaluate the draft only against the supplied context. Return only a JSON "
-            "object with boolean fields groundedness, relevance, insufficient_evidence, "
-            "and unsupported_claims as an array of strings. groundedness is true only "
+            "Evaluate the draft only against the supplied context. Return exactly one "
+            "JSON object without markdown fences. groundedness, relevance, and "
+            "insufficient_evidence must each be the JSON boolean true or false, never "
+            "an array or string. unsupported_claims must be an array of strings. "
+            'Example: {{"groundedness": true, "relevance": true, '
+            '"insufficient_evidence": false, "unsupported_claims": []}}. '
+            "groundedness is true only "
             "when every factual claim is supported. relevance is true only when the "
             "answer addresses the question. insufficient_evidence is true when the "
             "context cannot support a reliable answer.\n\n"

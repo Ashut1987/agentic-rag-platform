@@ -30,6 +30,28 @@ class CriticVerdictTests(unittest.TestCase):
         self.assertFalse(verdict["groundedness"])
         self.assertTrue(verdict["insufficient_evidence"])
 
+    def test_accepts_fenced_verdict_with_empty_evidence_array(self):
+        verdict = parse_critic_verdict(
+            """```json
+            {
+              "groundedness": true,
+              "relevance": true,
+              "insufficient_evidence": [],
+              "unsupported_claims": []
+            }
+            ```"""
+        )
+
+        self.assertEqual(
+            verdict,
+            {
+                "groundedness": True,
+                "relevance": True,
+                "insufficient_evidence": False,
+                "unsupported_claims": [],
+            },
+        )
+
     def test_graph_routes_valid_retry_and_exhausted_verdicts(self):
         graph = ProductionAgentGraph.__new__(ProductionAgentGraph)
         graph.max_rewrites = 1
